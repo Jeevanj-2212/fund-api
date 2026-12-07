@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: fund-api
+  config:
+    import: optional:file:../fund-infra/.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/${DB_NAME:fund_advisor}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  # Flyway is DISABLED here on purpose. fund-worker owns the schema; two services
+  # sharing a database must have exactly one schema owner or they race on startup.
+  flyway:
+    enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: validate   # never 'update' — fail loudly if the schema drifted
+    open-in-view: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6380
+
+  kafka:
+    bootstrap-servers: localhost:9094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
